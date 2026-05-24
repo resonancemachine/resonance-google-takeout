@@ -13,7 +13,7 @@
 ## Phases
 
 ### Phase 1: Foundation
-**Status**: ⬜ Not Started
+**Status**: ✅ Completed
 **Objective**: Next.js project setup, installing dependencies (`jszip`, `file-saver`, Tailwind), and creating the basic UI shell.
 
 ### Phase 2: File Upload & Parsing Logic
