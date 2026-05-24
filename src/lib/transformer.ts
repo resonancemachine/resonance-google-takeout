@@ -1,4 +1,5 @@
 import { ParsedSearch, TransformedFile } from './types';
+import TurndownService from 'turndown';
 
 function toKebabCase(str: string): string {
   if (!str) return 'unknown-search';
@@ -77,19 +78,27 @@ export async function transformToMarkdown(searches: ParsedSearch[]): Promise<Tra
     // Generate markdown content
     const dateStr = search.date.toISOString();
     
+    let bodyContent = search.query;
+    
+    if (search.detailsHtml) {
+      const turndownService = new TurndownService();
+      const mdDetails = turndownService.turndown(search.detailsHtml);
+      
+      const responseMatch = mdDetails.match(/\*\*Search's response:\*\*\s*([\s\S]*)/i);
+      if (responseMatch) {
+        bodyContent = responseMatch[1].trim();
+      } else {
+        bodyContent = mdDetails;
+      }
+    }
+    
     const content = `---
 title: "${titleToUse.replace(/"/g, '\\"')}"
 date: ${dateStr}
 ---
 
-# ${titleToUse}
-
-**Original Query:**
-${search.query}
-
-**Searched on:** ${search.date.toLocaleString()}
-
-${search.detailsHtml ? `## Details\n\n${search.detailsHtml}\n` : ''}`;
+${bodyContent}
+`;
 
     transformedFiles.push({
       filename,
