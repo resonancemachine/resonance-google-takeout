@@ -88,7 +88,8 @@ date: ${dateStr}
 ${search.query}
 
 **Searched on:** ${search.date.toLocaleString()}
-`;
+
+${search.detailsHtml ? `## Details\n\n${search.detailsHtml}\n` : ''}`;
 
     transformedFiles.push({
       filename,

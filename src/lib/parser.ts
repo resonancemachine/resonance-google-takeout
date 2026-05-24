@@ -45,19 +45,35 @@ export function parseGoogleActivity(htmlString: string): ParsedSearch[] {
     // The timestamp is usually a text node following a <br> after the <a> tag.
     let dateStr = '';
     let foundBr = false;
-    for (const node of Array.from(contentCell.childNodes)) {
+    let dateNodeIndex = -1;
+    for (let i = 0; i < contentCell.childNodes.length; i++) {
+      const node = contentCell.childNodes[i];
       if (node.nodeName === 'BR') {
         foundBr = true;
       } else if (foundBr && node.nodeType === Node.TEXT_NODE) {
         const text = node.nodeValue?.trim();
         if (text) {
           dateStr = text;
+          dateNodeIndex = i;
           break;
         }
       }
     }
 
     if (!dateStr) return;
+
+    let detailsHtml = '';
+    if (dateNodeIndex !== -1 && dateNodeIndex + 1 < contentCell.childNodes.length) {
+      for (let i = dateNodeIndex + 1; i < contentCell.childNodes.length; i++) {
+        const n = contentCell.childNodes[i];
+        if (n.nodeName === 'BR' && i === dateNodeIndex + 1) continue; // Skip first trailing BR
+        if (n.nodeType === Node.ELEMENT_NODE) {
+          detailsHtml += (n as Element).outerHTML;
+        } else if (n.nodeType === Node.TEXT_NODE) {
+          detailsHtml += n.nodeValue || '';
+        }
+      }
+    }
 
     // Remove zero-width spaces and unusual whitespace chars that Google sometimes uses
     dateStr = dateStr.replace(/[\u202F\u200B]/g, ' '); 
@@ -67,6 +83,7 @@ export function parseGoogleActivity(htmlString: string): ParsedSearch[] {
       results.push({
         query,
         date: parsedDate,
+        detailsHtml: detailsHtml.trim(),
       });
     }
   });
