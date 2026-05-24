@@ -31,3 +31,16 @@
 ### Phase 5: Export to ZIP & Polish
 **Status**: ✅ Completed
 **Objective**: Integrating `jszip` for bulk download and refining loading states, error handling, and overall aesthetics.
+
+---
+
+### Phase 6: Support Korean Text & Limit Filename Length
+**Status**: ⬜ Not Started
+**Objective**: Support Korean text processing and add logic to limit the markdown filename or title to be 50 characters or less.
+**Depends on**: Phase 5
+
+**Tasks**:
+- [ ] TBD (run /plan 6 to create)
+
+**Verification**:
+- TBD
