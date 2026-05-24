@@ -35,7 +35,7 @@
 ---
 
 ### Phase 6: Support Korean Text & Limit Filename Length
-**Status**: ⬜ Not Started
+**Status**: ✅ Completed
 **Objective**: Support Korean text processing and add logic to limit the markdown filename or title to be 50 characters or less.
 **Depends on**: Phase 5
 

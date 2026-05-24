@@ -5,18 +5,61 @@ function toKebabCase(str: string): string {
   
   return str
     .toLowerCase()
-    // Replace spaces and common special chars with hyphens
-    .replace(/[^a-z0-9]+/g, '-')
+    // Replace anything that is not a letter or number with hyphens (supports Korean)
+    .replace(/[^\p{L}\p{N}]+/gu, '-')
     // Remove leading and trailing hyphens
     .replace(/^-+|-+$/g, '');
 }
 
-export function transformToMarkdown(searches: ParsedSearch[]): TransformedFile[] {
+export async function transformToMarkdown(searches: ParsedSearch[]): Promise<TransformedFile[]> {
   const transformedFiles: TransformedFile[] = [];
   const filenameCounts: Record<string, number> = {};
 
-  for (const search of searches) {
-    let baseFilename = toKebabCase(search.query);
+  // First, identify queries that need summarization (> 50 chars)
+  const longQueries: { index: number; query: string }[] = [];
+  
+  for (let i = 0; i < searches.length; i++) {
+    if (searches[i].query.length > 50) {
+      longQueries.push({ index: i, query: searches[i].query });
+    }
+  }
+
+  // Fetch summaries if needed
+  const summarizedTitles: Record<number, string> = {};
+  if (longQueries.length > 0) {
+    const chunkSize = 50;
+    for (let i = 0; i < longQueries.length; i += chunkSize) {
+      const chunk = longQueries.slice(i, i + chunkSize);
+      try {
+        const response = await fetch('/api/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ queries: chunk.map(q => q.query) }),
+        });
+        
+        if (response.ok) {
+          const data = await response.json();
+          if (data.summaries && Array.isArray(data.summaries)) {
+            data.summaries.forEach((summary: string, idx: number) => {
+              summarizedTitles[chunk[idx].index] = summary;
+            });
+          }
+        } else {
+          console.error('Failed to fetch summaries chunk');
+        }
+      } catch (err) {
+        console.error('API Summarize Error:', err);
+      }
+    }
+  }
+
+  // Now process all queries
+  for (let i = 0; i < searches.length; i++) {
+    const search = searches[i];
+    // Use the summarized title if available, otherwise the original query
+    const titleToUse = summarizedTitles[i] || search.query;
+    
+    let baseFilename = toKebabCase(titleToUse);
     if (!baseFilename) {
       baseFilename = 'unknown-search';
     }
@@ -32,16 +75,17 @@ export function transformToMarkdown(searches: ParsedSearch[]): TransformedFile[]
     }
 
     // Generate markdown content
-    // Minimal frontmatter with title and date
     const dateStr = search.date.toISOString();
     
-    // Using a simple template literal
     const content = `---
-title: "${search.query.replace(/"/g, '\\"')}"
+title: "${titleToUse.replace(/"/g, '\\"')}"
 date: ${dateStr}
 ---
 
-# ${search.query}
+# ${titleToUse}
+
+**Original Query:**
+${search.query}
 
 **Searched on:** ${search.date.toLocaleString()}
 `;

@@ -12,6 +12,7 @@ export default function Home() {
   const [parsedData, setParsedData] = useState<ParsedSearch[]>([]);
   const [transformedFiles, setTransformedFiles] = useState<TransformedFile[]>([]);
   const [isParsing, setIsParsing] = useState(false);
+  const [isSummarizing, setIsSummarizing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -22,22 +23,28 @@ export default function Home() {
     try {
       const text = await file.text();
       // Use setTimeout to allow UI to update to loading state before heavy parsing
-      setTimeout(() => {
+      setTimeout(async () => {
         try {
           const results = parseGoogleActivity(text);
           setParsedData(results);
-          
-          const transformed = transformToMarkdown(results);
-          setTransformedFiles(transformed);
-
           if (results.length === 0) {
             alert("No search activity found. Are you sure this is a 'My Activity.html' file from Google Takeout's Search history?");
+            setIsParsing(false);
+            return;
           }
+          
+          setIsParsing(false);
+          setIsSummarizing(true);
+          
+          const transformed = await transformToMarkdown(results);
+          setTransformedFiles(transformed);
+          
+          setIsSummarizing(false);
         } catch (err) {
           console.error("Parsing error", err);
           alert("Failed to parse the file. It might be corrupted or in an unsupported format.");
-        } finally {
           setIsParsing(false);
+          setIsSummarizing(false);
         }
       }, 50);
     } catch (err) {
@@ -85,14 +92,16 @@ export default function Home() {
             )}
           </div>
           
-          {isParsing ? (
+          {(isParsing || isSummarizing) ? (
             <div className="border-2 border-dashed border-teal-200 rounded-xl p-12 text-center text-teal-600 bg-teal-50 flex flex-col items-center justify-center">
               <svg className="animate-spin h-8 w-8 mb-4 text-teal-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
               </svg>
-              <p className="font-medium text-lg">Parsing your search history...</p>
-              <p className="text-sm opacity-80 mt-1">This might take a moment for large files.</p>
+              <p className="font-medium text-lg">
+                {isSummarizing ? "Using AI to summarize long queries..." : "Parsing your search history..."}
+              </p>
+              <p className="text-sm opacity-80 mt-1">This might take a moment.</p>
             </div>
           ) : (
             <FileUpload onFileSelect={handleFileSelect} />
@@ -105,7 +114,7 @@ export default function Home() {
             Dashboard
           </h2>
           
-          {parsedData.length > 0 ? (
+          {(parsedData.length > 0 && !isSummarizing) ? (
             <div className="flex-1 flex flex-col">
               <DashboardSummary searches={parsedData} />
               
