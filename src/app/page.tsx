@@ -15,6 +15,7 @@ export default function Home() {
   const [isSummarizing, setIsSummarizing] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const handleFileSelect = async (file: File) => {
     setIsParsing(true);
@@ -154,7 +155,7 @@ export default function Home() {
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
-                      {transformedFiles.slice(0, 50).map((file, idx) => (
+                      {transformedFiles.slice(0, isExpanded ? transformedFiles.length : 50).map((file, idx) => (
                         <tr key={idx} className="hover:bg-gray-50">
                           <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             {parsedData[idx]?.date.toLocaleString()}
@@ -167,10 +168,27 @@ export default function Home() {
                           </td>
                         </tr>
                       ))}
-                      {parsedData.length > 50 && (
+                      {!isExpanded && parsedData.length > 50 && (
                         <tr>
-                          <td colSpan={3} className="px-6 py-4 text-center text-sm text-gray-500 bg-gray-50">
-                            ... and {parsedData.length - 50} more entries.
+                          <td colSpan={3} className="px-6 py-4 text-center text-sm bg-gray-50">
+                            <button 
+                              onClick={() => setIsExpanded(true)}
+                              className="text-teal-600 hover:text-teal-700 hover:underline focus:outline-none font-medium italic cursor-pointer transition-colors"
+                            >
+                              ... and {parsedData.length - 50} more entries. Click to show all.
+                            </button>
+                          </td>
+                        </tr>
+                      )}
+                      {isExpanded && parsedData.length > 50 && (
+                        <tr>
+                          <td colSpan={3} className="px-6 py-4 text-center text-sm bg-gray-50">
+                            <button 
+                              onClick={() => setIsExpanded(false)}
+                              className="text-gray-500 hover:text-gray-700 hover:underline focus:outline-none font-medium transition-colors"
+                            >
+                              Show less
+                            </button>
                           </td>
                         </tr>
                       )}

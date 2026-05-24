@@ -42,7 +42,7 @@
 ---
 
 ### Phase 7: Expandable Dashboard Table
-**Status**: ⬜ Not Started
+**Status**: ✅ Completed
 **Objective**: Make the truncated entries indicator clickable so users can expand and view the complete list of parsed items.
 **Depends on**: Phase 6
 
