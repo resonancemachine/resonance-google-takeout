@@ -3,10 +3,12 @@
 import { useState } from 'react';
 import FileUpload from '@/components/FileUpload';
 import { parseGoogleActivity } from '@/lib/parser';
-import { ParsedSearch } from '@/lib/types';
+import { transformToMarkdown } from '@/lib/transformer';
+import { ParsedSearch, TransformedFile } from '@/lib/types';
 
 export default function Home() {
   const [parsedData, setParsedData] = useState<ParsedSearch[]>([]);
+  const [transformedFiles, setTransformedFiles] = useState<TransformedFile[]>([]);
   const [isParsing, setIsParsing] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
 
@@ -21,6 +23,10 @@ export default function Home() {
         try {
           const results = parseGoogleActivity(text);
           setParsedData(results);
+          
+          const transformed = transformToMarkdown(results);
+          setTransformedFiles(transformed);
+
           if (results.length === 0) {
             alert("No search activity found. Are you sure this is a 'My Activity.html' file from Google Takeout's Search history?");
           }
