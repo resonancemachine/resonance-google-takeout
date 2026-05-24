@@ -39,8 +39,15 @@
 **Objective**: Support Korean text processing and add logic to limit the markdown filename or title to be 50 characters or less.
 **Depends on**: Phase 5
 
+---
+
+### Phase 7: Expandable Dashboard Table
+**Status**: ⬜ Not Started
+**Objective**: Make the truncated entries indicator clickable so users can expand and view the complete list of parsed items.
+**Depends on**: Phase 6
+
 **Tasks**:
-- [ ] TBD (run /plan 6 to create)
+- [ ] TBD (run /plan 7 to create)
 
 **Verification**:
 - TBD
