@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import FileUpload from '@/components/FileUpload';
+import DashboardSummary from '@/components/DashboardSummary';
 import { parseGoogleActivity } from '@/lib/parser';
 import { transformToMarkdown } from '@/lib/transformer';
 import { ParsedSearch, TransformedFile } from '@/lib/types';
@@ -88,39 +89,47 @@ export default function Home() {
           </h2>
           
           {parsedData.length > 0 ? (
-            <div className="flex-1 border border-gray-200 rounded-xl overflow-hidden flex flex-col">
-              <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex justify-between items-center">
-                <h3 className="font-medium text-gray-700">Preview ({parsedData.length} entries)</h3>
-                {/* Export button will go here in Phase 5 */}
-              </div>
-              <div className="overflow-auto flex-1 max-h-[400px] p-0">
-                <table className="min-w-full divide-y divide-gray-200">
-                  <thead className="bg-gray-50 sticky top-0">
-                    <tr>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
-                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Query</th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {parsedData.slice(0, 50).map((item, idx) => (
-                      <tr key={idx} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                          {item.date.toLocaleString()}
-                        </td>
-                        <td className="px-6 py-4 text-sm text-gray-900 font-medium truncate max-w-md" title={item.query}>
-                          {item.query}
-                        </td>
-                      </tr>
-                    ))}
-                    {parsedData.length > 50 && (
+            <div className="flex-1 flex flex-col">
+              <DashboardSummary searches={parsedData} />
+              
+              <div className="flex-1 border border-gray-200 rounded-xl overflow-hidden flex flex-col">
+                <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex justify-between items-center">
+                  <h3 className="font-medium text-gray-700">Preview ({parsedData.length} entries)</h3>
+                  {/* Export button will go here in Phase 5 */}
+                </div>
+                <div className="overflow-auto flex-1 max-h-[400px] p-0">
+                  <table className="min-w-full divide-y divide-gray-200">
+                    <thead className="bg-gray-50 sticky top-0">
                       <tr>
-                        <td colSpan={2} className="px-6 py-4 text-center text-sm text-gray-500 bg-gray-50">
-                          ... and {parsedData.length - 50} more entries.
-                        </td>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Query</th>
+                        <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Filename</th>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="bg-white divide-y divide-gray-200">
+                      {transformedFiles.slice(0, 50).map((file, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                          <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                            {parsedData[idx]?.date.toLocaleString()}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-900 font-medium truncate max-w-md" title={file.originalQuery}>
+                            {file.originalQuery}
+                          </td>
+                          <td className="px-6 py-4 text-sm text-gray-500 font-mono">
+                            {file.filename}
+                          </td>
+                        </tr>
+                      ))}
+                      {parsedData.length > 50 && (
+                        <tr>
+                          <td colSpan={3} className="px-6 py-4 text-center text-sm text-gray-500 bg-gray-50">
+                            ... and {parsedData.length - 50} more entries.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             </div>
           ) : (
