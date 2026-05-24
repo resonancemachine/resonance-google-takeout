@@ -1,6 +1,45 @@
+'use client';
+
+import { useState } from 'react';
+import FileUpload from '@/components/FileUpload';
+import { parseGoogleActivity } from '@/lib/parser';
+import { ParsedSearch } from '@/lib/types';
+
 export default function Home() {
+  const [parsedData, setParsedData] = useState<ParsedSearch[]>([]);
+  const [isParsing, setIsParsing] = useState(false);
+  const [fileName, setFileName] = useState<string | null>(null);
+
+  const handleFileSelect = async (file: File) => {
+    setIsParsing(true);
+    setFileName(file.name);
+    
+    try {
+      const text = await file.text();
+      // Use setTimeout to allow UI to update to loading state before heavy parsing
+      setTimeout(() => {
+        try {
+          const results = parseGoogleActivity(text);
+          setParsedData(results);
+          if (results.length === 0) {
+            alert("No search activity found. Are you sure this is a 'My Activity.html' file from Google Takeout's Search history?");
+          }
+        } catch (err) {
+          console.error("Parsing error", err);
+          alert("Failed to parse the file. It might be corrupted or in an unsupported format.");
+        } finally {
+          setIsParsing(false);
+        }
+      }, 50);
+    } catch (err) {
+      console.error("File reading error", err);
+      alert("Failed to read the file.");
+      setIsParsing(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col min-h-screen bg-gray-50 text-gray-900">
+    <div className="flex flex-col min-h-screen bg-gray-50 text-gray-900 font-sans">
       <header className="bg-white shadow-sm py-6">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-bold text-teal-600 tracking-tight">Google Takeout Search History Converter</h1>
@@ -10,24 +49,82 @@ export default function Home() {
 
       <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 lg:p-8 flex flex-col gap-8">
         <section className="bg-white shadow-sm rounded-xl p-8 border border-gray-100">
-          <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-            <span className="bg-teal-100 text-teal-800 rounded-full w-8 h-8 flex items-center justify-center text-sm">1</span>
-            Upload Search History
-          </h2>
-          <div className="border-2 border-dashed border-gray-300 rounded-xl p-12 text-center text-gray-500 hover:bg-gray-50 transition-colors cursor-pointer">
-            <p className="text-lg">Drag and drop your <code className="bg-gray-100 px-2 py-1 rounded text-teal-600">My Activity.html</code> file here</p>
-            <p className="text-sm mt-2">or click to browse</p>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-semibold flex items-center gap-2">
+              <span className="bg-teal-100 text-teal-800 rounded-full w-8 h-8 flex items-center justify-center text-sm">1</span>
+              Upload Search History
+            </h2>
+            {fileName && !isParsing && (
+              <span className="text-sm bg-green-50 text-green-700 px-3 py-1 rounded-full border border-green-200">
+                Loaded: {fileName} ({parsedData.length} entries)
+              </span>
+            )}
           </div>
+          
+          {isParsing ? (
+            <div className="border-2 border-dashed border-teal-200 rounded-xl p-12 text-center text-teal-600 bg-teal-50 flex flex-col items-center justify-center">
+              <svg className="animate-spin h-8 w-8 mb-4 text-teal-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <p className="font-medium text-lg">Parsing your search history...</p>
+              <p className="text-sm opacity-80 mt-1">This might take a moment for large files.</p>
+            </div>
+          ) : (
+            <FileUpload onFileSelect={handleFileSelect} />
+          )}
         </section>
 
-        <section className="bg-white shadow-sm rounded-xl p-8 border border-gray-100">
+        <section className="bg-white shadow-sm rounded-xl p-8 border border-gray-100 flex-1 flex flex-col">
           <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
             <span className="bg-teal-100 text-teal-800 rounded-full w-8 h-8 flex items-center justify-center text-sm">2</span>
             Dashboard
           </h2>
-          <div className="bg-gray-50 rounded-xl text-center text-gray-400 py-16 border border-gray-200">
-            <p>Your parsed queries will appear here.</p>
-          </div>
+          
+          {parsedData.length > 0 ? (
+            <div className="flex-1 border border-gray-200 rounded-xl overflow-hidden flex flex-col">
+              <div className="bg-gray-50 border-b border-gray-200 px-4 py-3 flex justify-between items-center">
+                <h3 className="font-medium text-gray-700">Preview ({parsedData.length} entries)</h3>
+                {/* Export button will go here in Phase 5 */}
+              </div>
+              <div className="overflow-auto flex-1 max-h-[400px] p-0">
+                <table className="min-w-full divide-y divide-gray-200">
+                  <thead className="bg-gray-50 sticky top-0">
+                    <tr>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                      <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Query</th>
+                    </tr>
+                  </thead>
+                  <tbody className="bg-white divide-y divide-gray-200">
+                    {parsedData.slice(0, 50).map((item, idx) => (
+                      <tr key={idx} className="hover:bg-gray-50">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                          {item.date.toLocaleString()}
+                        </td>
+                        <td className="px-6 py-4 text-sm text-gray-900 font-medium truncate max-w-md" title={item.query}>
+                          {item.query}
+                        </td>
+                      </tr>
+                    ))}
+                    {parsedData.length > 50 && (
+                      <tr>
+                        <td colSpan={2} className="px-6 py-4 text-center text-sm text-gray-500 bg-gray-50">
+                          ... and {parsedData.length - 50} more entries.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-gray-50 rounded-xl text-center text-gray-400 py-16 border border-gray-200 flex-1 flex flex-col items-center justify-center">
+              <svg className="w-12 h-12 text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+              </svg>
+              <p>Your parsed queries will appear here after upload.</p>
+            </div>
+          )}
         </section>
       </main>
 

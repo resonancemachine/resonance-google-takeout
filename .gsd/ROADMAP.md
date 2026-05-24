@@ -17,7 +17,7 @@
 **Objective**: Next.js project setup, installing dependencies (`jszip`, `file-saver`, Tailwind), and creating the basic UI shell.
 
 ### Phase 2: File Upload & Parsing Logic
-**Status**: ⬜ Not Started
+**Status**: ✅ Completed
 **Objective**: Implementing the upload UI and building the client-side DOM parser to extract queries and dates.
 
 ### Phase 3: Data Transformation & Output Formatting
